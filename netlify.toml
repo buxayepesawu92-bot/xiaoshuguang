@@ -1,13 +1,253 @@
-[build]
-  publish = "public"
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fff8ec">
+  <meta name="description" content="不注册、不收集个人信息的家庭暑期课表与接送提醒">
+  <title>小暑光 · 暑期课表</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="dateLabel">暑假进行中</p>
+        <h1>小暑光 <span>☀</span></h1>
+      </div>
+      <div class="top-actions">
+        <button class="avatar" id="helpBtn" aria-label="使用教程">?</button>
+        <button class="avatar" id="notifyBtn" aria-label="导出提醒"><span>🔔</span></button>
+      </div>
+    </header>
 
-[functions]
-  directory = "netlify/functions"
-  node_bundler = "esbuild"
+    <main>
+      <section class="privacy-note">
+        <span>🔒</span>
+        <div><strong>数据只留在这台设备</strong><small>无需注册，不收集姓名、手机号或位置</small></div>
+        <button id="privacyBtn">了解</button>
+      </section>
 
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "microphone=(self)"
+      <section class="hero-card">
+        <div class="hero-copy">
+          <span class="soft-label">今天的安排</span>
+          <h2 id="todaySummary">2 节课，接送不慌</h2>
+          <p id="nextPickup">下一项：14:00 出发去接乐乐</p>
+        </div>
+        <div class="sun-illustration" aria-hidden="true">
+          <div class="sun-face">˶ᵔ ᵕ ᵔ˶</div>
+          <i class="cloud cloud-one"></i>
+          <i class="cloud cloud-two"></i>
+        </div>
+      </section>
+
+      <section class="children-card">
+        <div class="section-heading compact">
+          <div>
+            <span class="section-kicker">孩子档案</span>
+            <h2>每个孩子，各有节奏</h2>
+          </div>
+          <div class="heading-actions">
+            <button class="text-btn" id="shareFamilyBtn">家庭共享</button>
+            <button class="text-btn" id="manageChildrenBtn">管理</button>
+          </div>
+        </div>
+        <div class="children-strip" id="childrenStrip"></div>
+      </section>
+
+      <section class="quick-add" aria-labelledby="addTitle">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">聪明录入</span>
+            <h2 id="addTitle">说一句，课表就填好</h2>
+          </div>
+          <span class="spark">✦</span>
+        </div>
+        <div class="input-wrap">
+          <textarea id="smartInput" rows="2" placeholder="例如：7月5日到8月20日，每周三下午3点半，安安在少年宫上画画课，5点下课"></textarea>
+          <button id="voiceBtn" class="voice-btn" aria-label="语音输入">
+            <span class="mic">●</span>
+            <span class="voice-label">按下说话</span>
+          </button>
+        </div>
+        <button class="primary-btn" id="parseBtn">识别并加入课表 <span>→</span></button>
+        <p class="input-tip" id="inputTip">点击语音后说完整安排，本站不会把录音写入存储</p>
+      </section>
+
+      <section class="today-section">
+        <div class="section-heading compact">
+          <div>
+            <span class="section-kicker">接送清单</span>
+            <h2>今天，心里有数</h2>
+          </div>
+          <button class="text-btn" id="viewWeekBtn">看整周</button>
+        </div>
+        <div id="todayList" class="today-list"></div>
+      </section>
+
+      <section class="week-section" id="weekSection">
+        <div class="section-heading compact">
+          <div>
+            <span class="section-kicker">月历总览</span>
+            <h2>全家暑期安排</h2>
+          </div>
+          <div class="heading-actions">
+            <button class="text-btn" id="exportWeekBtn">导出日历</button>
+            <button class="text-btn" id="addManualBtn">＋ 添加</button>
+          </div>
+        </div>
+        <div class="calendar-toolbar">
+          <button id="prevMonthBtn" aria-label="上个月">‹</button>
+          <strong id="calendarMonthLabel"></strong>
+          <button id="nextMonthBtn" aria-label="下个月">›</button>
+        </div>
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="month-calendar" id="monthCalendar"></div>
+        <div class="schedule-subheading">
+          <span class="section-kicker">按星期查看</span>
+          <small>点击上方日期可查看当天课程</small>
+        </div>
+        <div class="day-tabs" id="dayTabs"></div>
+        <div class="schedule" id="scheduleList"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="active" data-target="today"><span>⌂</span>今日</button>
+      <button data-target="week"><span>▦</span>课表</button>
+      <button data-target="add" class="nav-add"><span>＋</span></button>
+      <button data-target="reminders"><span>◷</span>提醒</button>
+      <button data-target="family"><span>♧</span>家庭</button>
+    </nav>
+  </div>
+
+  <dialog id="courseDialog">
+    <form method="dialog" id="courseForm">
+      <div class="dialog-top">
+        <div>
+          <span class="section-kicker">课程详情</span>
+          <h2 id="dialogTitle">确认安排</h2>
+        </div>
+        <button class="close-btn" id="closeCourseBtn" type="button" aria-label="关闭">×</button>
+      </div>
+      <input type="hidden" id="courseId">
+      <div class="form-grid">
+        <label>孩子<select id="childInput"></select></label>
+        <label>课程名称<input id="titleInput" required placeholder="游泳课"></label>
+        <label>星期
+          <select id="dayInput">
+            <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+            <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option>
+            <option value="0">周日</option>
+          </select>
+        </label>
+        <label>开始日期<input id="rangeStartInput" type="date" required></label>
+        <label>结束日期<input id="rangeEndInput" type="date" required></label>
+        <label>地点<input id="locationInput" placeholder="少年宫"></label>
+        <label>开始时间<input id="startInput" type="time" required></label>
+        <label>结束时间<input id="endInput" type="time" required></label>
+        <label>接送人（选填）<input id="pickupInput" placeholder="待确认"></label>
+        <label>提前提醒
+          <select id="remindInput">
+            <option value="10">10 分钟</option><option value="20">20 分钟</option>
+            <option value="30">30 分钟</option><option value="60">1 小时</option>
+          </select>
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="danger-btn" id="deleteBtn">删除课程</button>
+        <button class="primary-btn" value="default">保存安排</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="childrenDialog">
+    <div class="dialog-top">
+      <div>
+        <span class="section-kicker">家庭成员</span>
+        <h2>登记孩子</h2>
+      </div>
+      <button class="close-btn" id="closeChildrenBtn" aria-label="关闭">×</button>
+    </div>
+    <div class="child-roster" id="childRoster"></div>
+    <form id="childForm" class="child-form">
+      <label>称呼或昵称
+        <input id="newChildName" maxlength="8" placeholder="例如：安安" required>
+      </label>
+      <fieldset>
+        <legend>标识色</legend>
+        <div class="color-options" id="colorOptions"></div>
+      </fieldset>
+      <button class="primary-btn">加入家庭</button>
+    </form>
+  </dialog>
+
+  <dialog id="privacyDialog">
+    <div class="dialog-top">
+      <div>
+        <span class="section-kicker">隐私说明</span>
+        <h2>少收集，才安心</h2>
+      </div>
+      <button class="close-btn" id="closePrivacyBtn" aria-label="关闭">×</button>
+    </div>
+    <div class="privacy-copy">
+      <p>小暑光无需账号。未开启家庭共享时，孩子称呼、课程和接送安排仅保存在当前浏览器中。</p>
+      <p>开启家庭共享后，昵称和课表会加密凭证后保存在云端，以便家人同步；不会收集手机号、邮箱或真实姓名。</p>
+      <p>使用语音时，录音会发送到语音转写服务；本站不保存音频，服务商按其数据政策处理。导出日历时，只生成本地日历文件。</p>
+      <strong>请使用昵称，不要填写身份证号、学校班级等敏感信息。</strong>
+    </div>
+  </dialog>
+
+  <dialog id="tutorialDialog" class="tutorial-dialog">
+    <button class="close-btn tutorial-close" id="closeTutorialBtn" aria-label="关闭">×</button>
+    <div class="tutorial-step active" data-step="0">
+      <span class="tutorial-icon">👋</span>
+      <span class="section-kicker">欢迎使用小暑光</span>
+      <h2>三步安排好暑期课表</h2>
+      <p>无需注册。先登记孩子的昵称，再用语音或文字添加课程。</p>
+    </div>
+    <div class="tutorial-step" data-step="1">
+      <span class="tutorial-icon">🎙️</span>
+      <span class="section-kicker">说一句就能录课</span>
+      <h2>时间、地点一起说</h2>
+      <p>例如：“周三下午三点半，安安在少年宫上画画课，爸爸接，提前二十分钟提醒。”</p>
+    </div>
+    <div class="tutorial-step" data-step="2">
+      <span class="tutorial-icon">👨‍👩‍👧‍👦</span>
+      <span class="section-kicker">邀请家人一起管理</span>
+      <h2>一条邀请链接即可共享</h2>
+      <p>不需要手机号或邮箱。持有家庭邀请链接的人可以查看和更新同一份课表。</p>
+    </div>
+    <div class="tutorial-dots" id="tutorialDots"></div>
+    <button class="primary-btn" id="tutorialNextBtn">下一步</button>
+  </dialog>
+
+  <dialog id="familyShareDialog">
+    <div class="dialog-top">
+      <div>
+        <span class="section-kicker">匿名家庭共享</span>
+        <h2>邀请家人共同管理</h2>
+      </div>
+      <button class="close-btn" id="closeFamilyShareBtn" aria-label="关闭">×</button>
+    </div>
+    <div id="familyShareSetup">
+      <p class="share-explain">创建后会生成一条私密邀请链接。无需注册，链接就是进入家庭课表的钥匙。</p>
+      <button class="primary-btn" id="createFamilyBtn">创建家庭共享</button>
+    </div>
+    <div id="familyShareReady" hidden>
+      <label class="share-link-label">家庭邀请链接
+        <textarea id="familyInviteLink" rows="3" readonly></textarea>
+      </label>
+      <button class="primary-btn" id="copyFamilyLinkBtn">复制并发给家人</button>
+      <button class="danger-btn visible-danger" id="leaveFamilyBtn">退出家庭共享</button>
+      <p class="share-warning">任何拿到链接的人都能访问这份课表，请只发送给家庭成员。</p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

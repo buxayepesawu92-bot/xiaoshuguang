@@ -1,7 +1,9 @@
-// 公众号认证后再启用。不要把 AppSecret 写进网页代码。
-window.XSG_WECHAT = {
-  enabled: false,
-  appId: "",
-  jsSdkSignatureEndpoint: "/api/wechat/signature",
-  messageReminderEndpoint: "/api/reminders/subscribe"
-};
+{
+  "name": "xiaoshuguang-family-schedule",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^9.1.2"
+  }
+}
