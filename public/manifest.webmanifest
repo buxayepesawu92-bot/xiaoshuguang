@@ -1,0 +1,10 @@
+{
+  "name": "小暑光",
+  "short_name": "小暑光",
+  "description": "家庭暑期课表与接送提醒",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff9ef",
+  "theme_color": "#fff8ec",
+  "lang": "zh-CN"
+}
